@@ -1,0 +1,10 @@
+alter table memberships add constraint user_fk foreign key(person) references auth.users(id);
+revoke all on companies,memberships,entries,changes from anon,authenticated;
+revoke all on function erp_commit(uuid,bigint,uuid,uuid,text,text,jsonb), erp_snapshot(uuid) from anon,authenticated;
+grant execute on function erp_commit(uuid,bigint,uuid,uuid,text,text,jsonb), erp_snapshot(uuid) to service_role;
+grant all on companies,memberships,entries,changes to service_role;
+grant select on companies,memberships to authenticated;
+create policy own_membership on memberships for select to authenticated using(person=(select auth.uid()));
+create policy own_company on companies for select to authenticated using(id in (select company from memberships where person=(select auth.uid())));
+alter publication supabase_realtime add table companies;
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('erp','erp',false,2097152,array['image/png','image/jpeg','image/webp','application/pdf']);
